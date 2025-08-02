@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust Meter Drop: Moving On Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50, #4a0080);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #ff6b6b;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+            min-width: 120px;
+        }
+
+        .bucket-container {
+            position: relative;
+            width: 200px;
+            height: 250px;
+            margin: 0 auto 30px;
+        }
+
+        .bucket {
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150"><path d="M20,20 L80,20 L75,140 L25,140 Z" fill="%23888888" stroke="%23666666" stroke-width="2"/><path d="M15,20 L85,20" stroke="%23666666" stroke-width="4"/></svg>');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            position: relative;
+        }
+
+        .water {
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            background: linear-gradient(to top, #3498db, #2980b9);
+            border-radius: 0 0 5px 5px;
+            transition: height 0.1s ease;
+            max-height: 80%;
+        }
+
+        .water::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: wave 1s infinite linear;
+        }
+
+        @keyframes wave {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .teardrop {
+            position: absolute;
+            width: 10px;
+            height: 15px;
+            background: rgba(173, 216, 230, 0.7);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: fall linear;
+            z-index: 1;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-100px);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(250px);
+                opacity: 0;
+            }
+        }
+
+        .click-button {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a52);
+            border: none;
+            color: white;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(238, 90, 82, 0.4);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .click-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(238, 90, 82, 0.6);
+        }
+
+        .click-button:active {
+            transform: translateY(1px);
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            width: 100%;
+            transition: width 0.05s linear;
+            border-radius: 10px;
+        }
+
+        .message-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ai-voice {
+            font-style: italic;
+            color: #3498db;
+        }
+
+        .game-over, .level-complete {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            display: none;
+        }
+
+        .modal-content {
+            background: #2c3e50;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .modal-button {
+            background: #3498db;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 1rem;
+        }
+
+        .heart {
+            display: inline-block;
+            color: #e74c3c;
+            font-size: 1.5rem;
+            margin: 0 5px;
+        }
+
+        .start-screen {
+            text-align: center;
+        }
+
+        .start-button {
+            background: linear-gradient(145deg, #2ecc71, #27ae60);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .start-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(39, 174, 96, 0.6);
+        }
+
+        .ex-image {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            background: url('https://picsum.photos/seed/ex-memory/150/150.jpg');
+            background-size: cover;
+            border: 3px solid #e74c3c;
+            position: relative;
+        }
+
+        .ex-image::after {
+            content: "X";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            color: rgba(231, 76, 60, 0.7);
+            font-weight: bold;
+        }
+
+        .water-splash {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #3498db;
+            border-radius: 50%;
+            animation: splash 0.5s forwards;
+        }
+
+        @keyframes splash {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-30px) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .life-lost {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            color: #e74c3c;
+            font-weight: bold;
+            z-index: 200;
+            animation: lifeLostPulse 1s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes lifeLostPulse {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Trust Meter Drop: Moving On Game</h1>
+        
+        <div id="startScreen" class="start-screen">
+            <div class="ex-image"></div>
+            <p>Fill the bucket with your tears to move on from your ex!</p>
+            <p>Only 2 seconds per level! Be quick!</p>
+            <p>Can you make it to level 100?</p>
+            <button class="start-button" onclick="startGame()">Start Moving On</button>
+        </div>
+        
+        <div id="gameScreen" style="display: none;">
+            <div class="game-info">
+                <div class="info-box">
+                    <div>Level: <span id="level">1</span></div>
+                </div>
+                <div class="info-box">
+                    <div>Lives: <span id="lives">3</span></div>
+                </div>
+                <div class="info-box">
+                    <div>Score: <span id="score">0</span></div>
+                </div>
+            </div>
+            
+            <div class="bucket-container" id="bucketContainer">
+                <div class="bucket">
+                    <div class="water" id="waterFill"></div>
+                </div>
+            </div>
+            
+            <div class="timer-bar">
+                <div class="timer-fill" id="timerFill"></div>
+            </div>
+            
+            <button class="click-button" id="clickButton" onclick="fillBucket()">Click to Fill Bucket</button>
+            
+            <div class="message-box">
+                <div class="ai-voice" id="aiMessage">Click the button to start filling your tears bucket!</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-over" id="gameOverScreen">
+        <div class="modal-content">
+            <h2>Game Over!</h2>
+            <p>Iniwan ka na nga ni ex, may iba na sya, hindi ka pa makakamove on!</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Highest Level: <span id="finalLevel">1</span></p>
+            <button class="modal-button" onclick="restartGame()">Try Again</button>
+        </div>
+    </div>
+    
+    <div class="level-complete" id="levelCompleteScreen">
+        <div class="modal-content">
+            <h2>Level Complete!</h2>
+            <p>You're one step closer to moving on!</p>
+            <p>Ready for the next challenge?</p>
+            <button class="modal-button" onclick="nextLevel()">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let level = 1;
+        let lives = 3;
+        let score = 0;
+        let bucketValue = 0;
+        let timeLeft = 2;
+        let gameActive = false;
+        let timerInterval;
+        let bucketGoal;
+        let clickValue;
+        let teardropInterval;
+        
+        // Sound effects (simulated with console logs)
+        function playSound(soundName) {
+            console.log(`Playing sound: ${soundName}`);
+            // In a real implementation, you would play actual sound files here
+        }
+        
+        // AI voice messages
+        const aiMessages = {
+            start: [
+                "It's time to move on. Fill the bucket with your tears!",
+                "Click to fill your tears bucket and forget your ex.",
+                "You're stronger than you think. Let's do this!"
+            ],
+            progress: [
+                "Keep going! You're doing great!",
+                "That's it! One click closer to moving on.",
+                "Don't look back, you're not going that way.",
+                "Your future is brighter without them.",
+                "Click away the pain, one tear at a time."
+            ],
+            lowTime: [
+                "Hurry! Time is running out!",
+                "You can do it! Click faster!",
+                "Don't let your ex hold you back!",
+                "Almost there! Keep clicking!"
+            ],
+            levelComplete: [
+                "Great job! You're moving on!",
+                "One step closer to healing your heart.",
+                "You're stronger than your past!",
+                "Level complete! Your ex is becoming a distant memory."
+            ],
+            levelFailed: [
+                "Don't give up! Try again!",
+                "Everyone deserves a second chance.",
+                "Your ex isn't worth your tears, but you are!",
+                "Get up and try again. You can do this!"
+            ],
+            gameOver: [
+                "Iniwan ka na nga ni ex, may iba na sya, hindi ka pa makakamove on!",
+                "Hindi ka nya mahal, hanap ka iba! Bahala ka sa buhay mo!",
+                "Iyak mo yan! Move on ka na! Hindi na sya babalik!",
+                "Walang forever sayo! Gising ka sa katotohanan!"
+            ]
+        };
+        
+        // Start the game
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            resetLevel();
+            gameActive = false;
+            playSound('start');
+            showMessage(aiMessages.start[Math.floor(Math.random() * aiMessages.start.length)]);
+            startTeardrops();
+        }
+        
+        // Reset level parameters
+        function resetLevel() {
+            bucketValue = 0;
+            timeLeft = 2;
+            document.getElementById('waterFill').style.height = '0%';
+            document.getElementById('timerFill').style.width = '100%';
+            
+            // Set difficulty based on level
+            bucketGoal = 100; // Always fill the bucket completely
+            clickValue = Math.max(5, 20 - Math.floor(level / 5)); // Adjust click value based on level
+            
+            updateDisplay();
+        }
+        
+        // Start the timer
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.05;
+                document.getElementById('timerFill').style.width = `${(timeLeft / 2) * 100}%`;
+                
+                if (timeLeft <= 0.5) {
+                    showMessage(aiMessages.lowTime[Math.floor(Math.random() * aiMessages.lowTime.length)]);
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    levelFailed();
+                }
+            }, 50);
+        }
+        
+        // Fill the bucket when button is clicked
+        function fillBucket() {
+            if (!gameActive) {
+                startTimer();
+            }
+            
+            gameActive = true;
+            bucketValue += clickValue;
+            
+            // Create splash effect
+            createSplash();
+            
+            if (bucketValue >= bucketGoal) {
+                bucketValue = bucketGoal;
+                levelComplete();
+            }
+            
+            document.getElementById('waterFill').style.height = `${bucketValue}%`;
+            
+            // Random progress message
+            if (Math.random() < 0.2) {
+                showMessage(aiMessages.progress[Math.floor(Math.random() * aiMessages.progress.length)]);
+            }
+            
+            playSound('click');
+            updateDisplay();
+        }
+        
+        // Create water splash effect
+        function createSplash() {
+            const bucketContainer = document.getElementById('bucketContainer');
+            const splash = document.createElement('div');
+            splash.className = 'water-splash';
+            
+            // Random position around the bucket
+            const leftPos = 40 + Math.random() * 20; // 40-60% from left
+            splash.style.left = `${leftPos}%`;
+            splash.style.bottom = '80%';
+            
+            bucketContainer.appendChild(splash);
+            
+            // Remove splash after animation completes
+            setTimeout(() => {
+                splash.remove();
+            }, 500);
+        }
+        
+        // Level completed
+        function levelComplete() {
+            clearInterval(timerInterval);
+            gameActive = false;
+            score += Math.floor(timeLeft * 50 * level);
+            playSound('levelComplete');
+            showMessage(aiMessages.levelComplete[Math.floor(Math.random() * aiMessages.levelComplete.length)]);
+            
+            if (level >= 100) {
+                gameWin();
+            } else {
+                document.getElementById('levelCompleteScreen').style.display = 'flex';
+            }
+        }
+        
+        // Level failed
+        function levelFailed() {
+            gameActive = false;
+            lives--;
+            playSound('levelFailed');
+            
+            // Show life lost animation
+            showLifeLost();
+            
+            // Check if game over
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                showMessage(aiMessages.levelFailed[Math.floor(Math.random() * aiMessages.levelFailed.length)]);
+                setTimeout(() => {
+                    resetLevel();
+                    gameActive = false;
+                }, 1500);
+            }
+            
+            updateDisplay();
+        }
+        
+        // Show life lost animation
+        function showLifeLost() {
+            const lifeLost = document.createElement('div');
+            lifeLost.className = 'life-lost';
+            lifeLost.textContent = '-1 LIFE';
+            document.body.appendChild(lifeLost);
+            
+            setTimeout(() => {
+                lifeLost.remove();
+            }, 1000);
+        }
+        
+        // Game over
+        function gameOver() {
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            playSound('gameOver');
+            showMessage(aiMessages.gameOver[Math.floor(Math.random() * aiMessages.gameOver.length)]);
+            stopTeardrops();
+        }
+        
+        // Game win (completed all 100 levels)
+        function gameWin() {
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('gameOverScreen').querySelector('h2').textContent = 'Congratulations!';
+            document.getElementById('gameOverScreen').querySelector('p').textContent = 'You\'ve successfully moved on from your ex!';
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            playSound('gameWin');
+            showMessage("You've done it! You've moved on and are ready for a new chapter in your life!");
+            stopTeardrops();
+        }
+        
+        // Move to next level
+        function nextLevel() {
+            level++;
+            document.getElementById('levelCompleteScreen').style.display = 'none';
+            resetLevel();
+            gameActive = false;
+            showMessage(`Level ${level}: Your ex is becoming more distant!`);
+        }
+        
+        // Restart the game
+        function restartGame() {
+            level = 1;
+            lives = 3;
+            score = 0;
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').querySelector('h2').textContent = 'Game Over!';
+            document.getElementById('gameOverScreen').querySelector('p').textContent = 'Iniwan ka na nga ni ex, may iba na sya, hindi ka pa makakamove on!';
+            resetLevel();
+            gameActive = false;
+            startTeardrops();
+        }
+        
+        // Update display elements
+        function updateDisplay() {
+            document.getElementById('level').textContent = level;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('score').textContent = score;
+        }
+        
+        // Show AI message
+        function showMessage(message) {
+            document.getElementById('aiMessage').textContent = message;
+        }
+        
+        // Create falling teardrops
+        function startTeardrops() {
+            stopTeardrops();
+            teardropInterval = setInterval(() => {
+                if (gameActive) {
+                    createTeardrop();
+                }
+            }, 200);
+        }
+        
+        function stopTeardrops() {
+            clearInterval(teardropInterval);
+        }
+        
+        function createTeardrop() {
+            const teardrop = document.createElement('div');
+            teardrop.className = 'teardrop';
+            teardrop.style.left = `${Math.random() * 100}%`;
+            teardrop.style.animationDuration = `${0.5 + Math.random()}s`;
+            
+            document.getElementById('bucketContainer').appendChild(teardrop);
+            
+            // Remove teardrop after animation completes
+            setTimeout(() => {
+                teardrop.remove();
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
